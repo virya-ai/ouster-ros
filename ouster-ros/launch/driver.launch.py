@@ -6,7 +6,7 @@
 from pathlib import Path
 import launch
 import lifecycle_msgs.msg
-from ament_index_python.packages import get_package_share_directory
+from ament_index_python.packages import get_package_share_directory, PackageNotFoundError
 from launch_ros.actions import LifecycleNode
 from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription,
                             RegisterEventHandler, EmitEvent, LogInfo)
@@ -18,14 +18,36 @@ from launch_ros.events.lifecycle import ChangeState
 from launch_ros.event_handlers import OnStateTransition
 
 
+def vehicle_params_file():
+    """The driver params chosen for this build's vehicle.
+
+    Sensors_ws builds for one vehicle (src/build.sh <vehicle>); sensor_configs
+    installs the params file that vehicle's sensors.yaml picks as
+    share/sensor_configs/vehicle/ouster_ros/<sensor name>.yaml. Missing means the
+    workspace was not built for a vehicle with an Ouster: stop rather than run on
+    another file's settings.
+    """
+    try:
+        share = Path(get_package_share_directory('sensor_configs'))
+    except PackageNotFoundError:
+        raise RuntimeError('sensor_configs is not installed: build Sensors_ws with '
+                           'src/build.sh <vehicle>')
+    files = sorted((share / 'vehicle' / 'ouster_ros').glob('*.yaml'))
+    if len(files) != 1:
+        raise RuntimeError(
+            f'expected one Ouster params file for vehicle '
+            f'{(share / "vehicle_name").read_text().strip()}, found {len(files)} in '
+            f'{share / "vehicle" / "ouster_ros"}: check its sensors.yaml')
+    return files[0]
+
+
 def generate_launch_description():
     """
     Generate launch description for running ouster_ros components separately each
     component will run in a separate process).
     """
     ouster_ros_pkg_dir = get_package_share_directory('ouster_ros')
-    default_params_file = \
-        Path(ouster_ros_pkg_dir) / 'config' / 'driver_params.yaml'
+    default_params_file = vehicle_params_file()
     params_file = LaunchConfiguration('params_file')
     params_file_arg = DeclareLaunchArgument('params_file',
                                             default_value=str(
