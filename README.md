@@ -1,5 +1,16 @@
 # Official ROS driver for Ouster sensors
 
+> **Virya fork — per-vehicle driver params.** Used through Sensors_ws
+> (`virya-ai/VOS-sensors_ws`), which builds for one vehicle (`src/build.sh <vehicle>`).
+> Each vehicle's params live here as `ouster-ros/config/driver_params_<vehicle>.yaml`
+> and are listed in Sensors_ws's `sensor_configs/config/catalogue.yaml`; the vehicle's
+> `sensors.yaml` picks one, and the build installs it as
+> `share/sensor_configs/vehicle/ouster_ros/<sensor name>.yaml`. `driver.launch.py`
+> loads that file by default and stops with a clear error when there is none;
+> `params_file:=` still overrides it. To give a vehicle its own settings, add a new
+> `driver_params_<vehicle>.yaml`, list it in the catalogue and pick it there.
+
+
 [ROS1 (melodic/noetic)](https://github.com/ouster-lidar/ouster-ros/tree/master) |
 [ROS2 (rolling/humble/iron/jazzy/kilted)](https://github.com/ouster-lidar/ouster-ros/tree/ros2) |
 [ROS2 (galactic/foxy)](https://github.com/ouster-lidar/ouster-ros/tree/ros2-foxy)
